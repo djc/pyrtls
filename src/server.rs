@@ -7,6 +7,7 @@ use pyo3::types::{
     PyAnyMethods, PyByteArray, PyByteArrayMethods, PyBytes, PyTuple, PyTupleMethods,
 };
 use pyo3::{pyclass, pymethods, Bound, PyAny, PyResult, Python};
+use rustls::crypto::aws_lc_rs::default_provider;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer};
 
 use crate::{
@@ -245,7 +246,9 @@ impl ServerConfig {
             Err(_) => py_to_pem::<PrivateKeyDer>(private_key)?,
         };
 
-        let mut config = rustls::ServerConfig::builder()
+        let mut config = rustls::ServerConfig::builder_with_provider(Arc::new(default_provider()))
+            .with_safe_default_protocol_versions()
+            .map_err(TlsError::from)?
             .with_no_client_auth()
             .with_single_cert(certs, key)
             .map_err(|err| {

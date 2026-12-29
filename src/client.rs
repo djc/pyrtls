@@ -8,6 +8,7 @@ use pyo3::types::{
     PyTupleMethods,
 };
 use pyo3::{pyclass, pymethods, Bound, PyAny, PyResult, Python};
+use rustls::crypto::aws_lc_rs::default_provider;
 use rustls::pki_types::{CertificateDer, ServerName};
 use rustls::RootCertStore;
 use rustls_platform_verifier::BuilderVerifierExt;
@@ -250,7 +251,10 @@ impl ClientConfig {
         custom_roots: Option<&Bound<'_, PyAny>>,
         alpn_protocols: Option<&Bound<'_, PyAny>>,
     ) -> PyResult<Self> {
-        let builder = rustls::ClientConfig::builder();
+        let builder = rustls::ClientConfig::builder_with_provider(Arc::new(default_provider()))
+            .with_safe_default_protocol_versions()
+            .map_err(TlsError::from)?;
+
         let mut config = match (platform_verifier, mozilla_roots, custom_roots) {
             (true, false, None) => builder.with_platform_verifier().map_err(TlsError::from)?,
             (false, false, None) => {
